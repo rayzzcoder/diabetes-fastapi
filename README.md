@@ -198,6 +198,8 @@ The prediction shown is illustrative; actual output depends on the input data.
 
 ## Testing
 
+### 1. Automated Tests
+
 The API includes automated tests using Pytest and FastAPI's TestClient.
 
 Run the tests:
@@ -216,6 +218,107 @@ The current test suite covers:
 - Invalid input values
 
 **Latest verification:** 6 tests passed.
+
+### 2. Terminal API Testing (Windows CMD)
+
+Start the FastAPI server in one terminal:
+
+```cmd
+uvicorn app.main:app --reload
+```
+
+Open a second CMD window and execute the following requests.
+
+#### Test 1: Root endpoint
+
+```cmd
+curl.exe -i http://127.0.0.1:8000/
+```
+
+Expected status: `200 OK`
+
+#### Test 2: Health check
+
+```cmd
+curl.exe -i http://127.0.0.1:8000/health
+```
+
+Expected response:
+
+```json
+{"status":"healthy"}
+```
+
+Expected status: `200 OK`
+
+#### Test 3: Model information
+
+```cmd
+curl.exe -i http://127.0.0.1:8000/model
+```
+
+Expected response:
+
+```json
+{
+  "model_name": "RandomForestClassifier",
+  "model_type": "Random Forest Classifier",
+  "features": 15
+}
+```
+
+Expected status: `200 OK`
+
+#### Test 4: Valid prediction request
+
+```cmd
+curl.exe -i -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d "{\"age\":45,\"sex\":1,\"bmi\":28.5,\"systolic_bp\":130,\"diastolic_bp\":85,\"fasting_glucose\":110,\"hba1c\":5.8,\"fasting_insulin\":12,\"total_cholesterol\":190,\"hdl\":50,\"ldl\":110,\"triglycerides\":140,\"smoker\":0,\"physically_active\":1,\"family_history_diabetes\":0}"
+```
+
+Expected response structure:
+
+```json
+{
+  "model_name": "RandomForestClassifier",
+  "prediction": 0,
+  "result": "Non-Diabetic"
+}
+```
+
+Expected status: `200 OK`
+
+#### Test 5: Invalid input value
+
+This request uses an invalid age of `-5`.
+
+```cmd
+curl.exe -i -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d "{\"age\":-5,\"sex\":1,\"bmi\":28.5,\"systolic_bp\":130,\"diastolic_bp\":85,\"fasting_glucose\":110,\"hba1c\":5.8,\"fasting_insulin\":12,\"total_cholesterol\":190,\"hdl\":50,\"ldl\":110,\"triglycerides\":140,\"smoker\":0,\"physically_active\":1,\"family_history_diabetes\":0}"
+```
+
+Expected status: `422 Unprocessable Entity`
+
+#### Test 6: Missing required field
+
+This request omits `family_history_diabetes`.
+
+```cmd
+curl.exe -i -X POST "http://127.0.0.1:8000/predict" -H "Content-Type: application/json" -d "{\"age\":45,\"sex\":1,\"bmi\":28.5,\"systolic_bp\":130,\"diastolic_bp\":85,\"fasting_glucose\":110,\"hba1c\":5.8,\"fasting_insulin\":12,\"total_cholesterol\":190,\"hdl\":50,\"ldl\":110,\"triglycerides\":140,\"smoker\":0,\"physically_active\":1}"
+```
+
+Expected status: `422 Unprocessable Entity`
+
+### Terminal Testing Results
+
+All six terminal API tests were successfully executed and verified.
+
+| Test | Expected HTTP Status | Result |
+|---|---:|---|
+| Root endpoint | 200 | Passed |
+| Health check | 200 | Passed |
+| Model information | 200 | Passed |
+| Valid prediction | 200 | Passed |
+| Invalid age | 422 | Passed |
+| Missing required field | 422 | Passed |
 
 ## Important Disclaimer
 
