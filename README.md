@@ -1,39 +1,34 @@
 # Diabetes Prediction API
 
-A machine learning API built with **FastAPI** that serves a trained Random Forest classifier to predict diabetes from patient input data.
+A REST API for diabetes prediction built using **FastAPI**, **Scikit-learn**, and **DVC**. The API serves a previously trained Random Forest classifier and accepts patient feature values to generate predictions.
 
-This project is Assignment 2 of the MLOps coursework and builds on Assignment 1, where the model was trained and evaluated using Scikit-learn.
+This project is part of an MLOps coursework assignment focused on deploying a machine learning model through an API.
 
 ## Project Overview
 
-The API accepts 15 input features, applies the previously fitted Min-Max scaler, and returns a diabetes prediction.
+The API accepts 15 input features, applies the saved Min-Max scaler, and passes the scaled data to a trained Random Forest classifier.
 
-### Model and Artifacts
+It returns:
+- The model name
+- The predicted class (`0` or `1`)
+- A human-readable prediction result
 
-- **Model:** Random Forest Classifier
-- **Preprocessing:** Min-Max Scaling
-- **Model serialization:** Joblib
-- **Artifact tracking:** DVC (local cache)
+**Important:** Model training and preprocessing were completed in Assignment 1. This project focuses on model serving and deployment.
 
-The trained model and scaler are tracked using DVC:
+## Technologies Used
 
-- `artifacts/random_forest.pkl`
-- `artifacts/minmax_scaler.pkl`
-
-The model is loaded at application startup. Incoming data is transformed using the saved scaler before prediction.
-
-## Tech Stack
-
-- Python
-- FastAPI
-- Uvicorn
-- Scikit-learn
-- Pandas
-- NumPy
-- Joblib
-- Pydantic
-- DVC
-- Pytest
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| FastAPI | REST API development |
+| Uvicorn | ASGI server |
+| Scikit-learn | Random Forest inference and Min-Max scaling |
+| Pandas | Input data handling |
+| NumPy | Numerical operations |
+| Joblib | Loading serialized model artifacts |
+| Pydantic | Input validation and response schemas |
+| DVC | Model artifact version tracking |
+| Pytest | API testing |
 
 ## Project Structure
 
@@ -53,26 +48,47 @@ diabetes-fastapi/
 ├── tests/
 │   └── test_api.py
 │
-├── artifacts.dvc
 ├── .dvc/
 ├── .dvcignore
 ├── .gitignore
+├── artifacts.dvc
 ├── requirements.txt
 └── README.md
 ```
 
-## Setup and Installation
+## Model Artifacts and DVC
+
+The trained Random Forest model and fitted Min-Max scaler are tracked using DVC.
+
+Tracked artifacts:
+
+- `artifacts/random_forest.pkl`
+- `artifacts/minmax_scaler.pkl`
+
+DVC maintains artifact metadata in `artifacts.dvc`, while the actual artifact contents are stored in the local DVC cache.
+
+The model files are excluded from Git, so GitHub contains the DVC tracking metadata rather than the binary artifacts.
+
+**Current storage configuration:** DVC uses its local cache. No shared DVC remote has been configured. Consequently, the artifacts cannot currently be restored through `dvc pull` on a fresh machine.
+
+To check artifact tracking:
+
+```bash
+dvc status
+```
+
+## Installation and Setup
 
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone YOUR_REPOSITORY_URL
 cd diabetes-fastapi
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create a virtual environment
 
-Windows:
+For Windows:
 
 ```cmd
 python -m venv .venv
@@ -85,21 +101,13 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-### 4. Install DVC
+### 4. Restore the model artifacts
 
-```bash
-python -m pip install dvc
-```
+The model and scaler must be available in the local `artifacts/` directory before running the API.
 
-### 5. Restore model artifacts
+In the original development environment, these files are tracked in the local DVC cache. A fresh clone cannot retrieve them from GitHub because no shared DVC remote is configured.
 
-```bash
-dvc pull
-```
-
-For this project, artifacts are currently stored in a local DVC cache. To reproduce the environment on another machine, configure and populate a shared DVC remote first.
-
-## Run the API
+### 5. Run the API
 
 ```bash
 uvicorn app.main:app --reload
@@ -114,35 +122,103 @@ The API will be available at:
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/` | Welcome message |
-| GET | `/health` | API health check |
+| GET | `/health` | Health check |
 | GET | `/model` | Model information |
 | POST | `/predict` | Generate a diabetes prediction |
 
-### Interactive API Documentation
+## Interactive API Documentation
 
-FastAPI automatically generates Swagger UI:
+FastAPI automatically generates interactive API documentation.
+
+**Swagger UI:**
 
 `http://127.0.0.1:8000/docs`
 
-Alternative documentation:
+**ReDoc:**
 
 `http://127.0.0.1:8000/redoc`
 
-## Run Tests
+You can use Swagger UI to submit prediction requests and inspect the API responses.
 
-```bash
-pytest -v
+## Prediction Input
+
+The `/predict` endpoint expects the following 15 features:
+
+| Feature | Description |
+|---|---|
+| age | Age |
+| sex | Encoded sex value |
+| bmi | Body Mass Index |
+| systolic_bp | Systolic blood pressure |
+| diastolic_bp | Diastolic blood pressure |
+| fasting_glucose | Fasting glucose |
+| hba1c | HbA1c |
+| fasting_insulin | Fasting insulin |
+| total_cholesterol | Total cholesterol |
+| hdl | HDL cholesterol |
+| ldl | LDL cholesterol |
+| triglycerides | Triglycerides |
+| smoker | Encoded smoking status |
+| physically_active | Encoded physical activity status |
+| family_history_diabetes | Encoded family history status |
+
+Example request:
+
+```json
+{
+    "age": 45,
+    "sex": 1,
+    "bmi": 28.5,
+    "systolic_bp": 130,
+    "diastolic_bp": 85,
+    "fasting_glucose": 110,
+    "hba1c": 5.8,
+    "fasting_insulin": 12,
+    "total_cholesterol": 190,
+    "hdl": 50,
+    "ldl": 110,
+    "triglycerides": 140,
+    "smoker": 0,
+    "physically_active": 1,
+    "family_history_diabetes": 0
+}
 ```
 
-The test suite covers:
+Example response structure:
+
+```json
+{
+    "model_name": "RandomForestClassifier",
+    "prediction": 0,
+    "result": "Non-Diabetic"
+}
+```
+
+The prediction shown is illustrative; actual output depends on the input data.
+
+## Testing
+
+The API includes automated tests using Pytest and FastAPI's TestClient.
+
+Run the tests:
+
+```bash
+python -m pytest -v
+```
+
+The current test suite covers:
 
 - Root endpoint
-- Health endpoint
+- Health check
 - Model information
-- Valid prediction requests
-- Missing input fields
+- Valid prediction request
+- Missing required fields
 - Invalid input values
 
-## Important Note
+**Latest verification:** 6 tests passed.
 
-This project uses a synthetic educational dataset. Predictions are intended for learning and demonstrating machine learning model deployment. They are not medical diagnoses and should not be used for clinical decisions.
+## Important Disclaimer
+
+This project uses a synthetic educational dataset. Its predictions are intended only for demonstrating machine learning deployment and API development.
+
+It is not a clinically validated diagnostic system and must not be used for medical decisions.
